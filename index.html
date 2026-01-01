@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                        2026 RESOLUTION TRACKER                                  ║
+║                                                                                 ║
+║  A single-file web application to track your three daily resolutions.          ║
+║                                                                                 ║
+║  HOW TO USE THIS FILE:                                                          ║
+║  Just double-click it. It opens in your browser. That's it.                    ║
+║                                                                                 ║
+║  WHERE IS YOUR DATA STORED?                                                     ║
+║  In your browser's "localStorage" - a small database built into every browser. ║
+║  Your data stays on your computer, private, no servers involved.               ║
+║                                                                                 ║
+║  THE THREE LANGUAGES IN THIS FILE:                                              ║
+║  1. HTML (lines 1-150ish) — The structure: what elements exist on the page     ║
+║  2. CSS (inside <style>) — The appearance: colors, spacing, animations         ║
+║  3. JavaScript (inside <script>) — The behavior: what happens when you click   ║
+║                                                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 Resolutions</title>
+
+    <!--
+    ┌─────────────────────────────────────────────────────────────────────────────┐
+    │ SECTION: CSS STYLES                                                          │
+    │                                                                              │
+    │ CSS works like this: you "select" elements, then declare how they look.     │
+    │                                                                              │
+    │ Example:                                                                     │
+    │   body { background: black; }                                               │
+    │   ^^^^   ^^^^^^^^^^^^^^^^^                                                  │
+    │   selector   declarations                                                    │
+    │                                                                              │
+    │ This says: "Find the <body> element, make its background black."            │
+    └─────────────────────────────────────────────────────────────────────────────┘
+    -->
+    <style>
+        /* ═══════════════════════════════════════════════════════════════════════
+           RESET & BASE STYLES
+           ═══════════════════════════════════════════════════════════════════════
+
+           Browsers come with default styles (margins, padding). These vary between
+           browsers. We reset everything to zero so we have a clean slate.
+
+           The * selector means "every element on the page."
+           box-sizing: border-box makes size calculations intuitive—when you say
+           an element is 100px wide, it's actually 100px, including borders.
+        */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /*
+               This font stack is a "fallback chain." The browser tries each font
+               in order until it finds one installed on your system.
+
+               -apple-system = San Francisco (Mac)
+               BlinkMacSystemFont = Also SF, for older Chrome on Mac
+               Segoe UI = Windows
+               Roboto = Android
+               sans-serif = Generic fallback
+
+               This ensures native-feeling typography everywhere.
+            */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            min-height: 100vh;  /* vh = viewport height. 100vh = full screen height */
+            padding: 40px 20px; /* 40px top/bottom, 20px left/right */
+        }
+
+        .container {
+            max-width: 900px;   /* Content never gets wider than this */
+            margin: 0 auto;     /* "auto" on left/right = centered horizontally */
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           HEADER STYLES
+           ═══════════════════════════════════════════════════════════════════════
+
+           The header contains the title, subtitle, and year progress indicator.
+           We center everything and add generous spacing below.
+        */
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 48px;
+            font-weight: 600;       /* 400=normal, 600=semi-bold, 700=bold */
+            letter-spacing: -1px;   /* Slightly tighter letters, feels modern */
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #888;            /* Gray text for secondary information */
+            font-size: 18px;
+        }
+
+        .year-progress {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .year-progress span {
+            color: #30d158;         /* Apple's signature green */
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           TODAY'S CHECK-IN PANEL
+           ═══════════════════════════════════════════════════════════════════════
+
+           This is the main interaction area where you log your daily resolutions.
+
+           Design philosophy: Make the primary action (daily logging) prominent
+           and friction-free. Everything else is secondary.
+        */
+        .today-panel {
+            background: #1c1c1e;    /* Apple's "secondary dark" background */
+            border-radius: 20px;    /* Rounded corners—softer, friendlier */
+            padding: 32px;
+            margin-bottom: 40px;
+        }
+
+        .today-header {
+            display: flex;          /* Flexbox: the modern way to arrange elements */
+            justify-content: space-between;  /* Push items to opposite ends */
+            align-items: center;    /* Vertically center items */
+            margin-bottom: 24px;
+        }
+
+        .today-date {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        /*
+           STREAK BADGE
+
+           A small pill-shaped indicator showing your current streak.
+           Green when active, gray when zero (subtle shame, not aggressive).
+        */
+        .streak-badge {
+            background: #30d158;
+            color: #000;
+            padding: 6px 12px;
+            border-radius: 20px;    /* Large radius on small element = pill shape */
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .streak-badge.zero {
+            background: #48484a;    /* Muted gray for zero streak */
+            color: #fff;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           RESOLUTION ITEMS
+           ═══════════════════════════════════════════════════════════════════════
+
+           Each resolution is a row with:
+           - Left side: name and description
+           - Right side: toggle switch or number input
+
+           We use flexbox to push these to opposite ends.
+        */
+        .resolution {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            border-bottom: 1px solid #2c2c2e;  /* Subtle divider line */
+        }
+
+        .resolution:last-child {
+            border-bottom: none;    /* No line after the last item */
+        }
+
+        .resolution-info {
+            flex: 1;                /* Take up remaining space */
+        }
+
+        .resolution-name {
+            font-size: 17px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .resolution-desc {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .resolution-streak {
+            font-size: 12px;
+            color: #30d158;
+            margin-top: 4px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           iOS-STYLE TOGGLE SWITCH
+           ═══════════════════════════════════════════════════════════════════════
+
+           This recreates Apple's toggle switch using pure CSS.
+
+           How it works:
+           1. The outer div (.toggle) is the track (pill-shaped background)
+           2. The ::after pseudo-element is the circular knob
+           3. When .active class is added, we change colors and slide the knob
+
+           "Pseudo-elements" let you create visual elements without extra HTML.
+           ::after creates a fake element inside, which we style as the knob.
+        */
+        .toggle {
+            width: 51px;
+            height: 31px;
+            background: #48484a;    /* Off state: gray */
+            border-radius: 16px;
+            position: relative;     /* Needed so ::after can position inside */
+            cursor: pointer;
+            transition: background 0.2s;  /* Smooth color change over 0.2 seconds */
+        }
+
+        .toggle.active {
+            background: #30d158;    /* On state: green */
+        }
+
+        .toggle::after {
+            content: '';            /* Required for pseudo-elements to appear */
+            position: absolute;
+            width: 27px;
+            height: 27px;
+            background: #fff;
+            border-radius: 50%;     /* 50% radius = perfect circle */
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s;  /* Smooth slide animation */
+        }
+
+        .toggle.active::after {
+            transform: translateX(20px);  /* Slide knob 20px to the right */
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           PUSHUP NUMBER INPUT
+           ═══════════════════════════════════════════════════════════════════════
+
+           A custom number input with - and + buttons.
+           More touch-friendly than a standard number input field.
+        */
+        .number-input {
+            display: flex;
+            align-items: center;
+            gap: 12px;              /* Space between child elements */
+        }
+
+        .number-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #48484a;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .number-btn:hover {
+            background: #636366;    /* Lighter on hover */
+        }
+
+        .number-btn:active {
+            background: #30d158;    /* Green flash when clicked */
+        }
+
+        .number-value {
+            font-size: 24px;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .number-value.success {
+            color: #30d158;         /* Green when you've beaten yesterday */
+        }
+
+        .yesterday-count {
+            font-size: 11px;
+            color: #666;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           YEAR GRID
+           ═══════════════════════════════════════════════════════════════════════
+
+           A visual map of your entire year—365 small squares.
+
+           CSS Grid is used here. Think of it as creating a spreadsheet:
+           - grid-template-columns defines how many columns (53 weeks)
+           - Each child element automatically fills the next cell
+
+           Color intensity shows completion level:
+           - Empty/gray = nothing done
+           - Light green = 1/3 resolutions
+           - Medium green = 2/3 resolutions
+           - Bright green = all 3 resolutions
+        */
+        .year-section {
+            margin-top: 40px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .year-grid {
+            display: grid;
+            grid-template-columns: repeat(53, 1fr);  /* 53 equal-width columns */
+            gap: 3px;               /* Space between cells */
+        }
+
+        .day-cell {
+            aspect-ratio: 1;        /* Forces a perfect square */
+            border-radius: 3px;
+            background: #1c1c1e;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+        }
+
+        .day-cell:hover {
+            transform: scale(1.5);  /* Grow on hover for easier clicking */
+            z-index: 10;            /* Float above neighbors */
+        }
+
+        /* Completion levels - progressively brighter greens */
+        .day-cell.level-1 { background: #0e4429; }  /* Dark green: 1 of 3 */
+        .day-cell.level-2 { background: #006d32; }  /* Medium green: 2 of 3 */
+        .day-cell.level-3 { background: #30d158; }  /* Bright green: 3 of 3 */
+
+        .day-cell.future {
+            background: #0c0c0c;    /* Almost invisible for future days */
+            cursor: default;
+        }
+
+        .day-cell.today {
+            outline: 2px solid #30d158;  /* Green ring around today */
+            outline-offset: 1px;
+        }
+
+        /* Month labels above the grid */
+        .month-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 0 2px;
+        }
+
+        .month-label {
+            font-size: 11px;
+            color: #666;
+            width: calc(100% / 12);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           STATS CARDS
+           ═══════════════════════════════════════════════════════════════════════
+
+           Three cards showing key metrics: perfect days, current streak, total pushups.
+           Using CSS Grid again—3 equal columns that stack on mobile.
+        */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 40px;
+        }
+
+        .stat-card {
+            background: #1c1c1e;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 600;
+            color: #30d158;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           TOOLTIP
+           ═══════════════════════════════════════════════════════════════════════
+
+           A floating box that appears when you hover over a day in the grid.
+           Shows what you did (or didn't do) that day.
+
+           "position: fixed" means it positions relative to the screen, not the page.
+           JavaScript moves it to follow the mouse.
+        */
+        .tooltip {
+            position: fixed;
+            background: #2c2c2e;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            pointer-events: none;   /* Mouse goes "through" it—won't block clicks */
+            opacity: 0;             /* Hidden by default */
+            transition: opacity 0.15s;
+            z-index: 100;
+            max-width: 200px;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+        }
+
+        .tooltip-date {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 2px 0;
+        }
+
+        .tooltip-status {
+            color: #30d158;
+        }
+
+        .tooltip-status.incomplete {
+            color: #ff453a;         /* Apple's red for incomplete */
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           DATE NAVIGATION ARROWS
+           ═══════════════════════════════════════════════════════════════════════
+        */
+        .date-nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            transition: color 0.2s;
+        }
+
+        .nav-btn:hover {
+            color: #fff;
+        }
+
+        .nav-btn:disabled {
+            color: #333;
+            cursor: not-allowed;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           EXPORT/IMPORT BUTTONS
+           ═══════════════════════════════════════════════════════════════════════
+        */
+        .data-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 1px solid #2c2c2e;
+        }
+
+        .data-btn {
+            background: #2c2c2e;
+            border: none;
+            color: #888;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .data-btn:hover {
+            background: #3c3c3e;
+            color: #fff;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           RESPONSIVE DESIGN
+           ═══════════════════════════════════════════════════════════════════════
+
+           @media queries let you apply different styles based on screen size.
+           When the screen is narrower than 600px (phones), we:
+           - Shrink the title
+           - Reduce padding
+           - Stack the stats vertically
+        */
+        @media (max-width: 600px) {
+            h1 { font-size: 32px; }
+            .today-panel { padding: 20px; }
+            .stats { grid-template-columns: 1fr; }  /* 1 column instead of 3 */
+            .year-grid { gap: 2px; }
+        }
+    </style>
+</head>
+
+<!--
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ SECTION: HTML STRUCTURE                                                          │
+│                                                                                  │
+│ HTML uses "tags" to define elements. Tags come in pairs: <tag>content</tag>      │
+│                                                                                  │
+│ Key concepts:                                                                    │
+│ - class="name" — Labels an element so CSS/JS can target it                      │
+│ - id="name" — A unique identifier (only one element can have this ID)           │
+│ - Elements nest inside each other, creating a tree structure                    │
+│                                                                                  │
+│ Think of it like an outline:                                                    │
+│   body                                                                           │
+│     └── container                                                                │
+│           ├── header                                                             │
+│           ├── today-panel                                                        │
+│           │     ├── resolution 1                                                 │
+│           │     ├── resolution 2                                                 │
+│           │     └── resolution 3                                                 │
+│           ├── year-grid                                                          │
+│           └── stats                                                              │
+└─────────────────────────────────────────────────────────────────────────────────┘
+-->
+<body>
+    <div class="container">
+
+        <!-- HEADER: Title and year progress -->
+        <header>
+            <h1>2026</h1>
+            <p class="subtitle">The year of discipline</p>
+            <p class="year-progress">Day <span id="dayOfYear">1</span> of 365</p>
+        </header>
+
+        <!-- TODAY'S PANEL: Where daily logging happens -->
+        <div class="today-panel">
+
+            <!-- Date navigation: arrows + current date + streak badge -->
+            <div class="today-header">
+                <div class="date-nav">
+                    <button class="nav-btn" id="prevDay">&larr;</button>
+                    <span class="today-date" id="selectedDate">January 1</span>
+                    <button class="nav-btn" id="nextDay">&rarr;</button>
+                </div>
+                <div class="streak-badge" id="streakBadge">0 day streak</div>
+            </div>
+
+            <!-- Resolution 1: Close all rings -->
+            <div class="resolution">
+                <div class="resolution-info">
+                    <div class="resolution-name">Close All Rings</div>
+                    <div class="resolution-desc">Complete your Apple Health goals</div>
+                    <div class="resolution-streak" id="ringsStreak"></div>
+                </div>
+                <div class="toggle" id="ringsToggle" data-resolution="rings"></div>
+            </div>
+
+            <!-- Resolution 2: Build something -->
+            <div class="resolution">
+                <div class="resolution-info">
+                    <div class="resolution-name">Build Something</div>
+                    <div class="resolution-desc">AI, coding, or Claude Code skills</div>
+                    <div class="resolution-streak" id="buildStreak"></div>
+                </div>
+                <div class="toggle" id="buildToggle" data-resolution="build"></div>
+            </div>
+
+            <!-- Resolution 3: Progressive pushups -->
+            <div class="resolution">
+                <div class="resolution-info">
+                    <div class="resolution-name">Pushups</div>
+                    <div class="resolution-desc">Beat yesterday's count</div>
+                    <div class="yesterday-count" id="yesterdayCount">Yesterday: 0</div>
+                </div>
+                <div class="number-input">
+                    <button class="number-btn" id="pushupMinus">&minus;</button>
+                    <div>
+                        <div class="number-value" id="pushupValue">0</div>
+                    </div>
+                    <button class="number-btn" id="pushupPlus">+</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- YEAR GRID: Visual map of all 365 days -->
+        <div class="year-section">
+            <h2 class="section-title">Your Year</h2>
+            <div class="month-labels">
+                <span class="month-label">Jan</span>
+                <span class="month-label">Feb</span>
+                <span class="month-label">Mar</span>
+                <span class="month-label">Apr</span>
+                <span class="month-label">May</span>
+                <span class="month-label">Jun</span>
+                <span class="month-label">Jul</span>
+                <span class="month-label">Aug</span>
+                <span class="month-label">Sep</span>
+                <span class="month-label">Oct</span>
+                <span class="month-label">Nov</span>
+                <span class="month-label">Dec</span>
+            </div>
+            <div class="year-grid" id="yearGrid"></div>
+        </div>
+
+        <!-- STATS: Key metrics at a glance -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="perfectDays">0</div>
+                <div class="stat-label">Perfect Days</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="currentStreak">0</div>
+                <div class="stat-label">Current Streak</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalPushups">0</div>
+                <div class="stat-label">Total Pushups</div>
+            </div>
+        </div>
+
+        <!-- DATA CONTROLS: Export/Import buttons for backup -->
+        <div class="data-controls">
+            <button class="data-btn" id="exportBtn">Export Data</button>
+            <button class="data-btn" id="importBtn">Import Data</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+        </div>
+    </div>
+
+    <!-- TOOLTIP: Floating details box (positioned by JavaScript) -->
+    <div class="tooltip" id="tooltip">
+        <div class="tooltip-date"></div>
+        <div class="tooltip-content"></div>
+    </div>
+
+    <!--
+    ╔═════════════════════════════════════════════════════════════════════════════╗
+    ║ SECTION: JAVASCRIPT                                                          ║
+    ║                                                                              ║
+    ║ This is where the magic happens. JavaScript makes the page interactive.     ║
+    ║                                                                              ║
+    ║ MENTAL MODEL:                                                                ║
+    ║ JavaScript is like a nervous system. It:                                     ║
+    ║ 1. Listens for events (clicks, page load, etc.)                             ║
+    ║ 2. Reads and updates data                                                    ║
+    ║ 3. Modifies the HTML/CSS to reflect changes                                 ║
+    ║                                                                              ║
+    ║ KEY JAVASCRIPT CONCEPTS USED HERE:                                           ║
+    ║ - Variables (let, const) — Named boxes that hold values                     ║
+    ║ - Functions — Reusable blocks of code                                       ║
+    ║ - Objects {} — Collections of related data                                  ║
+    ║ - Arrays [] — Ordered lists of items                                        ║
+    ║ - Event listeners — "When X happens, do Y"                                  ║
+    ║ - DOM manipulation — Reading/changing the HTML from JavaScript              ║
+    ╚═════════════════════════════════════════════════════════════════════════════╝
+    -->
+    <script>
+        /* ═══════════════════════════════════════════════════════════════════════
+           CONFIGURATION
+           ═══════════════════════════════════════════════════════════════════════
+
+           Constants are values that never change during the program.
+           We use UPPERCASE names as a convention to signal "don't modify this."
+        */
+        const YEAR = 2026;
+        const STORAGE_KEY = 'resolutions_2026';  // The "key" to find our data in localStorage
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           STATE (Application Data)
+           ═══════════════════════════════════════════════════════════════════════
+
+           "State" = the current data of your application.
+
+           We have two pieces of state:
+           1. data — An object holding all resolution data for every day
+           2. selectedDate — Which day is currently being viewed/edited
+
+           Example of what 'data' looks like:
+           {
+               "2026-01-01": { rings: true, build: true, pushups: 10 },
+               "2026-01-02": { rings: false, build: true, pushups: 12 },
+               ...
+           }
+        */
+        let data = {};
+        let selectedDate = null;
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           INITIALIZATION
+           ═══════════════════════════════════════════════════════════════════════
+
+           This code runs when the page finishes loading.
+
+           DOMContentLoaded is an "event" that fires when the HTML is ready.
+           We attach a function to run when that happens.
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();                    // Load saved data from localStorage
+            selectedDate = getTodayString();   // Start viewing today
+            buildYearGrid();               // Create the 365-day grid
+            updateUI();                    // Update all displays
+            setupEventListeners();         // Wire up all the buttons
+        });
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           DATE UTILITIES
+           ═══════════════════════════════════════════════════════════════════════
+
+           Dates are notoriously tricky in programming. We create helper functions
+           to handle common operations, so the rest of the code stays clean.
+
+           We use the format "YYYY-MM-DD" (e.g., "2026-01-15") because:
+           - It's unambiguous (no confusion between MM/DD and DD/MM)
+           - It sorts correctly as text (2026-01-02 comes before 2026-01-10)
+           - It's the ISO 8601 international standard
+        */
+
+        /**
+         * Returns today's date as "YYYY-MM-DD"
+         */
+        function getTodayString() {
+            return formatDate(new Date());
+        }
+
+        /**
+         * Converts a JavaScript Date object to "YYYY-MM-DD" string
+         *
+         * Why padStart? Months and days need leading zeros.
+         * January is month 0 (not 1), so we add 1.
+         * .padStart(2, '0') turns "1" into "01"
+         */
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * Converts "YYYY-MM-DD" string back to a Date object
+         *
+         * .split('-') breaks "2026-01-15" into ["2026", "01", "15"]
+         * .map(Number) converts each string to a number
+         */
+        function parseDate(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            return new Date(year, month - 1, day);  // month - 1 because JS months are 0-indexed
+        }
+
+        /**
+         * Formats date for display: "January 15"
+         *
+         * toLocaleDateString with options gives us a nicely formatted string.
+         */
+        function formatDateDisplay(dateStr) {
+            const date = parseDate(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+        }
+
+        /**
+         * Returns which day of the year it is (1-365)
+         *
+         * We calculate the difference in milliseconds from Jan 0 (Dec 31 of previous year),
+         * then convert to days.
+         */
+        function getDayOfYear(dateStr) {
+            const date = parseDate(dateStr);
+            const start = new Date(date.getFullYear(), 0, 0);  // Dec 31 of previous year
+            const diff = date - start;  // Difference in milliseconds
+            const oneDay = 1000 * 60 * 60 * 24;  // Milliseconds in a day
+            return Math.floor(diff / oneDay);
+        }
+
+        /**
+         * Is this date in the future?
+         * String comparison works because of YYYY-MM-DD format.
+         */
+        function isFuture(dateStr) {
+            return dateStr > getTodayString();
+        }
+
+        /**
+         * Is this date today?
+         */
+        function isToday(dateStr) {
+            return dateStr === getTodayString();
+        }
+
+        /**
+         * Get yesterday relative to a given date
+         */
+        function getYesterday(dateStr) {
+            const date = parseDate(dateStr);
+            date.setDate(date.getDate() - 1);
+            return formatDate(date);
+        }
+
+        /**
+         * Get tomorrow relative to a given date
+         */
+        function getTomorrow(dateStr) {
+            const date = parseDate(dateStr);
+            date.setDate(date.getDate() + 1);
+            return formatDate(date);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           DATA MANAGEMENT (localStorage)
+           ═══════════════════════════════════════════════════════════════════════
+
+           localStorage is a simple key-value store in your browser.
+           It can only store strings, so we convert our JavaScript objects
+           to JSON (a text format) when saving, and back to objects when loading.
+
+           Think of it like a safe in your browser:
+           - localStorage.setItem('key', 'value') = put something in
+           - localStorage.getItem('key') = get something out
+           - Data persists even when you close the browser
+        */
+
+        /**
+         * Load data from localStorage into memory
+         */
+        function loadData() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                data = JSON.parse(stored);  // Convert JSON string to object
+            } else {
+                data = {};  // Start fresh if nothing saved
+            }
+        }
+
+        /**
+         * Save current data to localStorage
+         */
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));  // Convert object to JSON string
+        }
+
+        /**
+         * Get data for a specific date, with safe defaults
+         *
+         * The || operator means "if left side is falsy, use right side."
+         * So if no data exists for this date, we return default values.
+         */
+        function getDayData(dateStr) {
+            return data[dateStr] || { rings: false, build: false, pushups: 0 };
+        }
+
+        /**
+         * Update data for a specific date
+         *
+         * Object.assign merges objects together.
+         * We first ensure the date exists, then merge in the updates.
+         */
+        function setDayData(dateStr, updates) {
+            if (!data[dateStr]) {
+                data[dateStr] = { rings: false, build: false, pushups: 0 };
+            }
+            Object.assign(data[dateStr], updates);
+            saveData();
+            updateUI();
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           CALCULATIONS (Streaks, Completion, Stats)
+           ═══════════════════════════════════════════════════════════════════════
+
+           These functions compute derived values from your raw data.
+           They don't store anything—they calculate on demand.
+        */
+
+        /**
+         * Is a day "complete"? All 3 resolutions must be done.
+         * For pushups, you must beat yesterday's count.
+         */
+        function isDayComplete(dateStr) {
+            const dayData = getDayData(dateStr);
+            const yesterdayPushups = getDayData(getYesterday(dateStr)).pushups;
+
+            return dayData.rings &&
+                   dayData.build &&
+                   dayData.pushups > yesterdayPushups;
+        }
+
+        /**
+         * Get completion level (0-3) for the year grid colors
+         */
+        function getCompletionLevel(dateStr) {
+            const dayData = getDayData(dateStr);
+            const yesterdayPushups = getDayData(getYesterday(dateStr)).pushups;
+
+            let level = 0;
+            if (dayData.rings) level++;
+            if (dayData.build) level++;
+            if (dayData.pushups > yesterdayPushups) level++;
+
+            return level;
+        }
+
+        /**
+         * Calculate current streak of consecutive perfect days
+         *
+         * We start from today (or yesterday if today isn't complete yet)
+         * and count backwards until we find an incomplete day.
+         */
+        function calculateStreak() {
+            let streak = 0;
+            let checkDate = getTodayString();
+
+            // If today isn't complete yet, start counting from yesterday
+            if (!isDayComplete(checkDate)) {
+                checkDate = getYesterday(checkDate);
+            }
+
+            // Count backwards until we hit an incomplete day or leave 2026
+            while (isDayComplete(checkDate) && parseDate(checkDate).getFullYear() === YEAR) {
+                streak++;
+                checkDate = getYesterday(checkDate);
+            }
+
+            return streak;
+        }
+
+        /**
+         * Calculate streak for a specific resolution
+         */
+        function calculateResolutionStreak(resolution) {
+            let streak = 0;
+            let checkDate = getYesterday(getTodayString());
+
+            while (true) {
+                const dayData = getDayData(checkDate);
+                let completed = false;
+
+                if (resolution === 'pushups') {
+                    completed = dayData.pushups > getDayData(getYesterday(checkDate)).pushups;
+                } else {
+                    completed = dayData[resolution];
+                }
+
+                if (!completed || parseDate(checkDate).getFullYear() !== YEAR) break;
+
+                streak++;
+                checkDate = getYesterday(checkDate);
+            }
+
+            return streak;
+        }
+
+        /**
+         * Count total perfect days in the year
+         */
+        function countPerfectDays() {
+            let count = 0;
+            let checkDate = `${YEAR}-01-01`;
+            const today = getTodayString();
+
+            while (checkDate <= today) {
+                if (isDayComplete(checkDate)) count++;
+                checkDate = getTomorrow(checkDate);
+            }
+
+            return count;
+        }
+
+        /**
+         * Sum up all pushups for the year
+         */
+        function countTotalPushups() {
+            let total = 0;
+            for (const dateStr in data) {
+                if (parseDate(dateStr).getFullYear() === YEAR) {
+                    total += data[dateStr].pushups || 0;
+                }
+            }
+            return total;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           UI BUILDING & UPDATING
+           ═══════════════════════════════════════════════════════════════════════
+
+           These functions read data and update what you see on screen.
+
+           document.getElementById('someId') finds an element by its id attribute.
+           .textContent sets the text inside an element.
+           .classList.add/remove/toggle modifies CSS classes.
+        */
+
+        /**
+         * Build the 365-day grid
+         *
+         * We create one div per day, arranged in a CSS grid.
+         * Days are ordered by week (columns) and day-of-week (rows).
+         */
+        function buildYearGrid() {
+            const grid = document.getElementById('yearGrid');
+            grid.innerHTML = '';  // Clear existing content
+
+            let currentDate = new Date(YEAR, 0, 1);  // January 1
+            const endDate = new Date(YEAR, 11, 31);  // December 31
+
+            // Add empty cells for days before Jan 1 (to align the grid by week)
+            const startDayOfWeek = currentDate.getDay();  // 0 = Sunday, 6 = Saturday
+            for (let i = 0; i < startDayOfWeek; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell future';
+                emptyCell.style.visibility = 'hidden';
+                grid.appendChild(emptyCell);
+            }
+
+            // Create a cell for each day of the year
+            while (currentDate <= endDate) {
+                const dateStr = formatDate(currentDate);
+
+                // Create the div element
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.dataset.date = dateStr;  // Store the date in a data attribute
+
+                // Apply appropriate styling based on date and completion
+                if (isFuture(dateStr)) {
+                    cell.classList.add('future');
+                } else {
+                    const level = getCompletionLevel(dateStr);
+                    if (level > 0) {
+                        cell.classList.add(`level-${level}`);
+                    }
+                }
+
+                if (isToday(dateStr)) {
+                    cell.classList.add('today');
+                }
+
+                grid.appendChild(cell);
+                currentDate.setDate(currentDate.getDate() + 1);  // Move to next day
+            }
+        }
+
+        /**
+         * Update all UI elements to reflect current data
+         *
+         * This is called whenever data changes. It's the "refresh" function.
+         */
+        function updateUI() {
+            const dayData = getDayData(selectedDate);
+            const yesterdayPushups = getDayData(getYesterday(selectedDate)).pushups;
+
+            // Update date display
+            document.getElementById('selectedDate').textContent = formatDateDisplay(selectedDate);
+            document.getElementById('dayOfYear').textContent = getDayOfYear(selectedDate);
+
+            // Update toggle states
+            // classList.toggle('active', condition) adds 'active' if condition is true, removes if false
+            document.getElementById('ringsToggle').classList.toggle('active', dayData.rings);
+            document.getElementById('buildToggle').classList.toggle('active', dayData.build);
+
+            // Update pushup display
+            const pushupValue = document.getElementById('pushupValue');
+            pushupValue.textContent = dayData.pushups;
+            pushupValue.classList.toggle('success', dayData.pushups > yesterdayPushups);
+            document.getElementById('yesterdayCount').textContent = `Yesterday: ${yesterdayPushups}`;
+
+            // Update streak badge
+            const streak = calculateStreak();
+            const streakBadge = document.getElementById('streakBadge');
+            streakBadge.textContent = `${streak} day streak`;
+            streakBadge.classList.toggle('zero', streak === 0);
+
+            // Update individual resolution streaks
+            const ringsStreak = calculateResolutionStreak('rings');
+            const buildStreak = calculateResolutionStreak('build');
+            document.getElementById('ringsStreak').textContent =
+                ringsStreak > 0 ? `${ringsStreak} day streak` : '';
+            document.getElementById('buildStreak').textContent =
+                buildStreak > 0 ? `${buildStreak} day streak` : '';
+
+            // Update stats cards
+            document.getElementById('perfectDays').textContent = countPerfectDays();
+            document.getElementById('currentStreak').textContent = streak;
+            document.getElementById('totalPushups').textContent = countTotalPushups();
+
+            // Update navigation button states
+            document.getElementById('prevDay').disabled = selectedDate === `${YEAR}-01-01`;
+            document.getElementById('nextDay').disabled = selectedDate >= getTodayString();
+
+            // Rebuild grid to reflect any data changes
+            buildYearGrid();
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           EVENT LISTENERS
+           ═══════════════════════════════════════════════════════════════════════
+
+           Event listeners are the "wiring" that connects user actions to code.
+
+           Pattern: element.addEventListener('eventType', handlerFunction)
+
+           Common event types:
+           - 'click' — user clicked the element
+           - 'mouseover' / 'mouseout' — mouse entered/left the element
+           - 'input' — user typed in a form field
+        */
+        function setupEventListeners() {
+
+            // ─── Toggle switches ───────────────────────────────────────────────
+            // When clicked, flip the boolean value and save
+            document.querySelectorAll('.toggle').forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    const resolution = this.dataset.resolution;  // 'rings' or 'build'
+                    const current = getDayData(selectedDate)[resolution];
+                    setDayData(selectedDate, { [resolution]: !current });  // Flip true/false
+                });
+            });
+
+            // ─── Pushup buttons ────────────────────────────────────────────────
+            document.getElementById('pushupMinus').addEventListener('click', function() {
+                const current = getDayData(selectedDate).pushups;
+                if (current > 0) {
+                    setDayData(selectedDate, { pushups: current - 1 });
+                }
+            });
+
+            document.getElementById('pushupPlus').addEventListener('click', function() {
+                const current = getDayData(selectedDate).pushups;
+                setDayData(selectedDate, { pushups: current + 1 });
+            });
+
+            // ─── Date navigation ───────────────────────────────────────────────
+            document.getElementById('prevDay').addEventListener('click', function() {
+                if (selectedDate > `${YEAR}-01-01`) {
+                    selectedDate = getYesterday(selectedDate);
+                    updateUI();
+                }
+            });
+
+            document.getElementById('nextDay').addEventListener('click', function() {
+                if (selectedDate < getTodayString()) {
+                    selectedDate = getTomorrow(selectedDate);
+                    updateUI();
+                }
+            });
+
+            // ─── Year grid interactions ────────────────────────────────────────
+            const grid = document.getElementById('yearGrid');
+            const tooltip = document.getElementById('tooltip');
+
+            // Click a day to navigate to it
+            grid.addEventListener('click', function(e) {
+                // .closest() finds the nearest ancestor matching the selector
+                const cell = e.target.closest('.day-cell');
+                if (cell && cell.dataset.date && !isFuture(cell.dataset.date)) {
+                    selectedDate = cell.dataset.date;
+                    updateUI();
+                }
+            });
+
+            // Show tooltip on hover
+            grid.addEventListener('mouseover', function(e) {
+                const cell = e.target.closest('.day-cell');
+                if (cell && cell.dataset.date && !isFuture(cell.dataset.date)) {
+                    showTooltip(cell, cell.dataset.date);
+                }
+            });
+
+            // Hide tooltip when mouse leaves
+            grid.addEventListener('mouseout', function() {
+                tooltip.classList.remove('visible');
+            });
+
+            // ─── Export/Import ─────────────────────────────────────────────────
+            document.getElementById('exportBtn').addEventListener('click', exportData);
+            document.getElementById('importBtn').addEventListener('click', function() {
+                document.getElementById('importFile').click();  // Trigger hidden file input
+            });
+            document.getElementById('importFile').addEventListener('change', importData);
+        }
+
+        /**
+         * Show tooltip near a grid cell
+         */
+        function showTooltip(element, dateStr) {
+            const tooltip = document.getElementById('tooltip');
+            const dayData = getDayData(dateStr);
+            const yesterdayPushups = getDayData(getYesterday(dateStr)).pushups;
+            const pushupSuccess = dayData.pushups > yesterdayPushups;
+
+            // Set tooltip content
+            tooltip.querySelector('.tooltip-date').textContent = formatDateDisplay(dateStr);
+            tooltip.querySelector('.tooltip-content').innerHTML = `
+                <div class="tooltip-item">
+                    <span>Rings</span>
+                    <span class="tooltip-status ${dayData.rings ? '' : 'incomplete'}">
+                        ${dayData.rings ? '✓' : '✗'}
+                    </span>
+                </div>
+                <div class="tooltip-item">
+                    <span>Build</span>
+                    <span class="tooltip-status ${dayData.build ? '' : 'incomplete'}">
+                        ${dayData.build ? '✓' : '✗'}
+                    </span>
+                </div>
+                <div class="tooltip-item">
+                    <span>Pushups</span>
+                    <span class="tooltip-status ${pushupSuccess ? '' : 'incomplete'}">
+                        ${dayData.pushups} ${pushupSuccess ? '✓' : '✗'}
+                    </span>
+                </div>
+            `;
+
+            // Position tooltip below the cell
+            const rect = element.getBoundingClientRect();
+            tooltip.style.left = `${rect.left + rect.width / 2}px`;
+            tooltip.style.top = `${rect.bottom + 8}px`;
+            tooltip.classList.add('visible');
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           DATA EXPORT/IMPORT
+           ═══════════════════════════════════════════════════════════════════════
+
+           These functions let you backup your data or move it between browsers.
+
+           Export: Creates a downloadable JSON file.
+           Import: Reads a JSON file and loads the data.
+        */
+
+        /**
+         * Export data as a downloadable JSON file
+         *
+         * How it works:
+         * 1. Convert data to JSON string
+         * 2. Create a "Blob" (a file-like object in memory)
+         * 3. Create a temporary link pointing to the Blob
+         * 4. Click the link programmatically to trigger download
+         * 5. Clean up the temporary link
+         */
+        function exportData() {
+            const json = JSON.stringify(data, null, 2);  // null, 2 = pretty print with 2-space indent
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `resolutions-2026-backup-${getTodayString()}.json`;
+            a.click();
+
+            URL.revokeObjectURL(url);  // Clean up
+        }
+
+        /**
+         * Import data from a JSON file
+         *
+         * FileReader is a browser API for reading files the user selects.
+         * It's asynchronous—we set up an onload handler that runs when reading finishes.
+         */
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    data = imported;
+                    saveData();
+                    updateUI();
+                    alert('Data imported successfully!');
+                } catch (error) {
+                    alert('Error reading file. Make sure it\'s a valid JSON backup.');
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
